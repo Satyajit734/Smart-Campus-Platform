@@ -1,41 +1,25 @@
-# Smart Campus — Frontend Only
+# Smart Campus Frontend
 
-This final package contains the Smart Campus frontend UI only.
+React + Vite + Tailwind CSS frontend for Campus Connect.
 
-## What was removed
-
-- No MongoDB connection
-- No Express/API connection
-- No backend authentication
-- No `.env` requirement
-- No database reads/writes
-- No server-side logic
-
-The existing liquid-glass UI is preserved. The frontend now uses local React state only until the backend is connected later.
-
-## Frontend features
-
-- Liquid-glass responsive interface
-- Bold, high-readability typography
-- Frontend role selector for Admin, Professor, and Student
-- Sidebar navigation
-- Working sidebar Logout button
-- Working Posts / Academic / Events quick navigation
-- Responsive mobile layout
-- Reduced-motion accessibility support
-- Comments throughout the source explaining the main parts
-
-## Run the frontend
+## Run
 
 ```bash
 npm install
 npm run dev
 ```
 
-Then open the Vite development URL shown in the terminal.
+The API is expected at `http://localhost:5000/api`.
 
-## Backend connection later
+## Build
 
-When the backend is ready, the frontend login, authentication, academic data, accounts, faculty data, and other server-backed features can be connected without replacing the liquid-glass UI.
+```bash
+npm run build
+```
 
-The current Logout button is intentionally frontend-only: it returns the user to the login screen by resetting React state.
+## Notes
+
+- Frontend styling uses Tailwind CSS only.
+- The glass effect, dark navy background and cyan/blue accents are built with Tailwind utility classes.
+- No backend files are included in this frontend package.
+- The existing backend API contract is kept intact.
