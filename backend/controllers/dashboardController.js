@@ -129,10 +129,10 @@ const getFacultyDashboard = async (req, res) => {
 
 const getAdminDashboard = async (req, res) => {
     try {
-        // Count total users
+     
         const totalUsers = await User.countDocuments({});
 
-        // Count students and faculty
+        
         const totalStudents = await User.countDocuments({
             role: "student"
         });
@@ -141,17 +141,15 @@ const getAdminDashboard = async (req, res) => {
             role: "faculty"
         });
 
-        // Count posts and comments
         const totalPosts = await Post.countDocuments({});
         const totalComments = await Comment.countDocuments({});
 
-        // Fetch recent 5 users
+        
         const recentUsers = await User.find({})
             .select("-password")
             .sort({ createdAt: -1 })
             .limit(5);
 
-        // Fetch recent 5 posts
         const recentPosts = await Post.find({})
             .populate("author", "name role")
             .sort({ createdAt: -1 })
