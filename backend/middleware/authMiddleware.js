@@ -23,7 +23,7 @@ const authMiddleware = async (req, res, next) => {
             });
         }
 
-        // Get current user from database
+       
         const user = await User.findById(decoded.id)
             .select("_id role isActive");
 
@@ -33,14 +33,14 @@ const authMiddleware = async (req, res, next) => {
             });
         }
 
-        // Check account status
+       
         if (!user.isActive) {
             return res.status(403).json({
                 message: "Your account is inactive"
             });
         }
 
-        // Use current database role
+        
         req.user = {
             id: user._id.toString(),
             role: user.role

@@ -1,3 +1,4 @@
+
 import React from "react";
 
 const baseItems = [
@@ -7,11 +8,32 @@ const baseItems = [
   ["Resources", "▱"],
 ];
 
-export default function Sidebar({ role, open, activePage, onSelect, onLogout, onClose }) {
+export default function Sidebar({
+  role,
+  open,
+  activePage,
+  onSelect,
+  onLogout,
+  onClose,
+}) {
   const items = [...baseItems];
 
+
+  if (role === "faculty" || role === "admin") {
+    items.push(["Attendance", "✓"]);
+  }
+
+ 
+  if (role === "student") {
+    items.push(["My Attendance", "✓"]);
+  }
+
+
   if (role === "admin") {
-    items.push(["Manage Accounts", "◎"], ["Faculty Management", "⌘"]);
+    items.push(
+      ["Manage Accounts", "◎"],
+      ["Faculty Management", "⌘"]
+    );
   }
 
   return (
@@ -93,8 +115,8 @@ export default function Sidebar({ role, open, activePage, onSelect, onLogout, on
           })}
         </div>
 
+        {/* Logout */}
         <div className="mt-auto space-y-3 pt-4">
-          {/* Logout */}
           <button
             type="button"
             onClick={onLogout}

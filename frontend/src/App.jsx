@@ -11,14 +11,19 @@ import Resources from "./pages/Resources";
 import UserManagement from "./pages/UserManagement";
 import FacultyManagement from "./pages/FacultyManagement";
 import { api, clearSession, getSavedUser, saveSession } from "./api";
+import Attendance from "./pages/Attendance";
+import MyAttendance from "./pages/MyAttendance";
 
 const pageMap = {
   Posts,
   Academic,
   Events,
   Resources,
+  Attendance,
+  "My Attendance": MyAttendance,
   "Manage Accounts": UserManagement,
   "Faculty Management": FacultyManagement,
+  
 };
 
 const roleLabel = (role = "") => {
@@ -34,7 +39,7 @@ export default function App() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [loading, setLoading] = useState(Boolean(localStorage.getItem("campus_token")));
 
-  // Restore session.
+ 
   useEffect(() => {
     if (!localStorage.getItem("campus_token")) return;
 

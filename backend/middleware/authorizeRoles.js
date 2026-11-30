@@ -9,7 +9,7 @@ const authorizeRoles = (...allowedRoles) => {
             });
         }
         console.log("User role:", req.user.role);
-console.log("Allowed roles:", allowedRoles);
+        console.log("Allowed roles:", allowedRoles);
 
         
         if (!allowedRoles.includes(req.user.role)) {
