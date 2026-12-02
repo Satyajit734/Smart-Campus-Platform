@@ -4,18 +4,24 @@ import { api } from "../api";
 
 const getToday = () => {
   const today = new Date();
-  const year = today.getFullYear();
-  const month = String(today.getMonth() + 1).padStart(2, "0");
-  const day = String(today.getDate()).padStart(2, "0");
 
-  return `${year}-${month}-${day}`;
+  return `${today.getFullYear()}-${String(
+    today.getMonth() + 1
+  ).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
 };
 
 export default function Attendance({ user }) {
+  const isAdmin = user?.role === "admin";
+
   const [course, setCourse] = useState("BCA");
   const [semester, setSemester] = useState("6");
   const [subject, setSubject] = useState("");
   const [date, setDate] = useState(getToday());
+
+  const [department, setDepartment] = useState(
+    user?.department || ""
+  );
+  const [departments, setDepartments] = useState([]);
 
   const [students, setStudents] = useState([]);
   const [statuses, setStatuses] = useState({});
@@ -24,16 +30,44 @@ export default function Attendance({ user }) {
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
 
-  const department = user?.department || "";
-
-  
+  // Faculty department comes from their profile.
   useEffect(() => {
-    console.log("Logged in User:", user);
-    console.log("User Role:", user?.role);
-    console.log("Faculty Department:", user?.department);
+    if (user?.role === "faculty") {
+      setDepartment(user.department || "");
+    }
   }, [user]);
 
-  // Only Faculty and Admin can access this page
+  // Admin loads departments from registered users.
+  useEffect(() => {
+    if (!isAdmin) return;
+
+    const loadDepartments = async () => {
+      try {
+        const data = await api("/auth/users");
+
+        const users = Array.isArray(data.users)
+          ? data.users
+          : [];
+
+        const uniqueDepartments = [
+          ...new Set(
+            users
+              .map((item) => item.department?.trim())
+              .filter(Boolean)
+          ),
+        ].sort();
+
+        setDepartments(uniqueDepartments);
+      } catch (error) {
+        setMessage(
+          error.message || "Failed to load departments."
+        );
+      }
+    };
+
+    loadDepartments();
+  }, [isAdmin]);
+
   if (user?.role !== "faculty" && user?.role !== "admin") {
     return (
       <div className="mx-auto max-w-6xl px-4 pt-24 pb-8 sm:px-6">
@@ -41,7 +75,6 @@ export default function Attendance({ user }) {
           <h1 className="text-2xl font-extrabold text-slate-800">
             Access Denied
           </h1>
-
           <p className="mt-2 text-slate-500">
             Only Faculty and Admin can mark attendance.
           </p>
@@ -50,7 +83,6 @@ export default function Attendance({ user }) {
     );
   }
 
-  // Load Students
   const loadStudents = async () => {
     try {
       setLoading(true);
@@ -59,9 +91,7 @@ export default function Attendance({ user }) {
       setStatuses({});
 
       if (!department) {
-        setMessage(
-          "Faculty department not found. Please check your profile."
-        );
+        setMessage("Please select a department.");
         return;
       }
 
@@ -77,8 +107,6 @@ export default function Attendance({ user }) {
 
       const studentList = Array.isArray(data.students)
         ? data.students
-        : Array.isArray(data)
-        ? data
         : [];
 
       setStudents(studentList);
@@ -93,7 +121,7 @@ export default function Attendance({ user }) {
 
       if (studentList.length === 0) {
         setMessage(
-          "No students found for this course and semester."
+          "No students found for this department, course and semester."
         );
       }
     } catch (error) {
@@ -103,7 +131,6 @@ export default function Attendance({ user }) {
     }
   };
 
-  
   const changeStatus = (studentId, status) => {
     setStatuses((previous) => ({
       ...previous,
@@ -111,7 +138,6 @@ export default function Attendance({ user }) {
     }));
   };
 
- 
   const presentCount = Object.values(statuses).filter(
     (status) => status === "Present"
   ).length;
@@ -120,10 +146,9 @@ export default function Attendance({ user }) {
     (status) => status === "Absent"
   ).length;
 
- 
   const submitAttendance = async () => {
     if (!department) {
-      setMessage("Faculty department not found.");
+      setMessage("Please select a department.");
       return;
     }
 
@@ -175,12 +200,9 @@ export default function Attendance({ user }) {
 
   return (
     <div className="mx-auto max-w-6xl px-4 pt-24 pb-8 sm:px-6">
-
       <div className="mb-7">
         <p className="text-sm font-bold uppercase tracking-wider text-cyan-700">
-          {user?.role === "admin"
-            ? "Admin Workspace"
-            : "Faculty Workspace"}
+          {isAdmin ? "Admin Workspace" : "Faculty Workspace"}
         </p>
 
         <h1 className="mt-2 text-3xl font-extrabold text-slate-800">
@@ -192,26 +214,44 @@ export default function Attendance({ user }) {
         </p>
       </div>
 
-    
       <div className="rounded-3xl border border-white/70 bg-white/75 p-5 shadow-xl shadow-slate-200/50 backdrop-blur-xl sm:p-7">
-
         <div className="grid gap-5 sm:grid-cols-2">
-
-         
+          {/* Department */}
           <div>
             <label className="mb-2 block text-sm font-bold text-slate-600">
               Department
             </label>
 
-            <input
-              value={department}
-              readOnly
-              placeholder="Department not found"
-              className="w-full rounded-xl border border-slate-200 bg-slate-100 px-4 py-3 text-slate-600 outline-none"
-            />
+            {isAdmin ? (
+              <select
+                value={department}
+                onChange={(e) => {
+                  setDepartment(e.target.value);
+                  setStudents([]);
+                  setStatuses({});
+                  setMessage("");
+                }}
+                className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 outline-none focus:border-cyan-500"
+              >
+                <option value="">Select Department</option>
+
+                {departments.map((item) => (
+                  <option key={item} value={item}>
+                    {item}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <input
+                value={department}
+                readOnly
+                placeholder="Department not found"
+                className="w-full rounded-xl border border-slate-200 bg-slate-100 px-4 py-3 text-slate-600 outline-none"
+              />
+            )}
           </div>
 
-          
+          {/* Course */}
           <div>
             <label className="mb-2 block text-sm font-bold text-slate-600">
               Course
@@ -225,7 +265,7 @@ export default function Attendance({ user }) {
             />
           </div>
 
-         
+          {/* Semester */}
           <div>
             <label className="mb-2 block text-sm font-bold text-slate-600">
               Semester
@@ -254,7 +294,7 @@ export default function Attendance({ user }) {
             />
           </div>
 
-          {/* Attendance Date */}
+          {/* Date */}
           <div>
             <label className="mb-2 block text-sm font-bold text-slate-600">
               Attendance Date
@@ -267,10 +307,8 @@ export default function Attendance({ user }) {
               className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 outline-none focus:border-cyan-500"
             />
           </div>
-
         </div>
 
-        {/* Load Students Button */}
         <button
           type="button"
           onClick={loadStudents}
@@ -279,26 +317,21 @@ export default function Attendance({ user }) {
         >
           {loading ? "Loading Students..." : "Load Students"}
         </button>
-
       </div>
 
-      {/* Message */}
       {message && (
         <div className="mt-5 rounded-xl border border-cyan-200 bg-cyan-50 px-4 py-3 text-sm font-medium text-cyan-800">
           {message}
         </div>
       )}
 
-      {/* Student List */}
       {students.length > 0 && (
         <div className="mt-7 rounded-3xl border border-white/70 bg-white/80 p-5 shadow-xl shadow-slate-200/50 backdrop-blur-xl sm:p-7">
-
           <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-xl font-extrabold text-slate-800">
                 Student List
               </h2>
-
               <p className="mt-1 text-sm text-slate-500">
                 Mark each student as Present or Absent.
               </p>
@@ -309,29 +342,21 @@ export default function Attendance({ user }) {
             </span>
           </div>
 
-          {/* Attendance Summary */}
+          {/* Summary */}
           <div className="mb-5 grid grid-cols-2 gap-3">
-
             <div className="rounded-2xl bg-emerald-50 p-4">
-              <p className="text-sm text-emerald-700">
-                Present
-              </p>
-
+              <p className="text-sm text-emerald-700">Present</p>
               <p className="mt-1 text-2xl font-extrabold text-emerald-700">
                 {presentCount}
               </p>
             </div>
 
             <div className="rounded-2xl bg-rose-50 p-4">
-              <p className="text-sm text-rose-700">
-                Absent
-              </p>
-
+              <p className="text-sm text-rose-700">Absent</p>
               <p className="mt-1 text-2xl font-extrabold text-rose-700">
                 {absentCount}
               </p>
             </div>
-
           </div>
 
           {/* Students */}
@@ -344,7 +369,6 @@ export default function Attendance({ user }) {
                   key={student._id}
                   className="flex flex-col gap-4 rounded-2xl border border-slate-200/80 bg-white p-4 sm:flex-row sm:items-center sm:justify-between"
                 >
-
                   <div className="flex items-center gap-3">
                     <div className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-cyan-50 font-bold text-cyan-700">
                       {index + 1}
@@ -354,16 +378,13 @@ export default function Attendance({ user }) {
                       <h3 className="font-bold text-slate-800">
                         {student.name}
                       </h3>
-
                       <p className="text-xs text-slate-500">
                         {student.studentId || student.email || "Student"}
                       </p>
                     </div>
                   </div>
 
-                  {/* Present / Absent Buttons */}
                   <div className="flex gap-2">
-
                     <button
                       type="button"
                       onClick={() =>
@@ -391,14 +412,12 @@ export default function Attendance({ user }) {
                     >
                       Absent
                     </button>
-
                   </div>
                 </div>
               );
             })}
           </div>
 
-         
           <button
             type="button"
             onClick={submitAttendance}
@@ -407,10 +426,8 @@ export default function Attendance({ user }) {
           >
             {saving ? "Submitting..." : "Submit Attendance"}
           </button>
-
         </div>
       )}
-
     </div>
   );
 }
